@@ -624,7 +624,7 @@ def api_convert_query_beta_code(request, search_query):
                 new_q = ""
 
             # Add and convert the field
-            if re.match("\w+", value):
+            if re.match(r"\w+", value):
                 # If is just ASCII, then convert it
                 new_q = new_q + Greek.beta_code_to_unicode(value)
             else:
