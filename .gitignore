@@ -31,3 +31,6 @@ src/media/stylesheets/works_index.css
 
 # Ignore the built JS files
 src/media/dist/*
+
+# Local Python virtualenv
+.venv/

@@ -39,7 +39,21 @@ There are several more things you may wont to do for deploying the app in produc
 
 ## Running locally without Docker (virtualenv)
 
-These steps run the app directly from a Python virtualenv (e.g. `.venv` at the repo root) instead of Docker.
+These steps run the app directly from a Python virtualenv in `.venv` at the repo root instead of Docker.
+
+### Create the virtualenv
+
+From the repository root, create a virtualenv in `.venv` and install the Python dependencies:
+
+    python3 -m venv .venv
+    .venv/bin/pip install -r src/requirements.txt
+
+If you use [uv](https://docs.astral.sh/uv/), this works too:
+
+    uv venv .venv
+    uv pip install --python .venv/bin/python -r src/requirements.txt
+
+`.venv/` is listed in `.gitignore`, so it won't be committed.
 
 ### Create the log directory
 
