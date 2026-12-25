@@ -55,6 +55,21 @@ If you use [uv](https://docs.astral.sh/uv/), this works too:
 
 `.venv/` is listed in `.gitignore`, so it won't be committed.
 
+To activate it in your shell (so `python` and `pip` refer to the virtualenv):
+
+    source .venv/bin/activate
+
+Run `deactivate` to leave it. The rest of these steps use `.venv/bin/python` explicitly, so activation is optional.
+
+### Set up the databases
+
+Place the library database at `var/library.sqlite` (see [Setting up the library database](#setting-up-the-library-database)), then from `src/` initialize the app database and create an admin account:
+
+    ../.venv/bin/python manage.py migrate
+    ../.venv/bin/python manage.py createsuperuser
+
+This creates `var/text_critical.sqlite`, which holds user accounts. Logins come from this file, so an account made in another checkout (or in Docker) won't work here unless you copy that database over.
+
 ### Create the log directory
 
 The logging configuration writes to `var/log/`, which isn't created automatically. Create it before starting the app:
