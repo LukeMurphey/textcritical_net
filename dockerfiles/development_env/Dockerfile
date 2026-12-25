@@ -7,13 +7,13 @@ FROM python:3.8-slim
 RUN apt-get update && apt-get install -y imagemagick calibre ant git curl
 
 # Install node
-# We are going to use node 16 by registering nodesource so that we have more options to install
+# We are going to use node 22 (LTS) by registering nodesource so that we have more options to install
 # Run the following to see the available versions: apt list -a nodejs
 RUN mkdir -p /etc/apt/keyrings
 RUN curl -fsSL https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key | gpg --dearmor -o /etc/apt/keyrings/nodesource.gpg
-RUN echo "deb [signed-by=/etc/apt/keyrings/nodesource.gpg] https://deb.nodesource.com/node_16.x nodistro main" | tee /etc/apt/sources.list.d/nodesource.list
+RUN echo "deb [signed-by=/etc/apt/keyrings/nodesource.gpg] https://deb.nodesource.com/node_22.x nodistro main" | tee /etc/apt/sources.list.d/nodesource.list
 RUN apt-get update
-RUN apt-get install -y nodejs=16.20.2-1nodesource1
+RUN apt-get install -y nodejs
 
 # Install yarn (but not "cmdtest")
 RUN curl -sS https://dl.yarnpkg.com/debian/pubkey.gpg | apt-key add -

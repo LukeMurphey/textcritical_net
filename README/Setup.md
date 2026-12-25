@@ -68,7 +68,7 @@ The copy steps mirror the `update_js` target in `build.xml` (`ant update_js` doe
 
 #### Node version
 
-The development Docker image (`dockerfiles/development_env/Dockerfile`) pins Node 16. The SPA builds and runs fine on Node 22 as well (it uses webpack 5, so no `--openssl-legacy-provider` workaround is needed). Node 16 reached end-of-life in September 2023, so a newer LTS is recommended for local builds; if you see build differences, compare against Node 16 before assuming a code bug.
+The development Docker images (`dockerfiles/development_env/Dockerfile` and `.devcontainer/Dockerfile`) install Node 22 LTS from NodeSource. Use Node 22 for local builds as well so they match.
 
 Then start the server from `src/`:
 
