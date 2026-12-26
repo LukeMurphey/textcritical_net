@@ -1,0 +1,52 @@
+name: Docker image
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+jobs:
+  build-push:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Build SPA
+        working-directory: submodules/textcritical_spa
+        run: |
+          corepack enable
+          yarn install --frozen-lockfile
+          yarn run build
+
+      - name: Copy SPA into Django media
+        run: |
+          mkdir -p src/media/dist
+          cp -r submodules/textcritical_spa/dist/* src/media/dist/
+          cp -r submodules/textcritical_spa/public/* src/media/dist/
+
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: lukemurphey/textcritical
+          tags: |
+            type=raw,value=latest
+            type=semver,pattern={{version}}
+
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
