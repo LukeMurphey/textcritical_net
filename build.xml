@@ -115,6 +115,13 @@
           target: build_js
          ================================= -->
 	<target name="build_js" description="Build the JS for the SPA">
+		<exec failonerror="true" searchpath="true" executable="${yarn_executable}" dir="${value.build.textcritical_spa.directory}">
+			<arg value="install"/>
+		</exec>
+		<exec failonerror="true" searchpath="true" executable="${yarn_executable}" dir="${value.build.textcritical_spa.directory}">
+			<arg value="run"/>
+			<arg value="build"/>
+		</exec>
 	</target>
 
 	<!-- ================================= 
