@@ -637,6 +637,11 @@
 	</target>
 
 	<!-- ================================= 
+          target: compile_and_update_js
+         ================================= -->
+	<target name="compile_and_update_js" description="Compile the JS and copy it into this repo" depends="build_js,update_js"></target>
+
+	<!-- ================================= 
           target: docker_push
          ================================= -->
 	<target name="docker_push" description="Push the docker image" depends="docker_login,docker_tag">
