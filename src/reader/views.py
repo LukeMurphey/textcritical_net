@@ -1300,7 +1300,11 @@ def api_note_edit(request, note_id=None):
         note.title = request.POST['title']
         
     # Make sure the note doesn't already exist
-    if Note.objects.filter(user=request.user, text=note.text, title=note.title).exists():
+    duplicates = Note.objects.filter(user=request.user, text=note.text, title=note.title)
+    if note.id is not None:
+        duplicates = duplicates.exclude(id=note.id)
+
+    if duplicates.exists():
         return render_api_error(request, "A note already exists with this content")
     
     try:
