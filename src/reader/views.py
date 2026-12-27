@@ -36,7 +36,7 @@ from reader.language_tools import normalize_unicode
 from reader.bookcover import makeCoverImage
 from reader.utils.work_helpers import get_division_and_verse, get_work_page_info, get_chapter_for_division, note_to_json, get_division
 from reader.exporter import text, docx
-from reader.notes import get_related_notes
+from reader.notes import get_related_notes, get_related_references
 
 # Try to import the ePubExport but be forgiving if the necessary dependencies do not exist
 try:
@@ -1235,19 +1235,23 @@ def api_notes_metadata(request):
     # If "include_related" is set, then include the notes for works that are related to this work
     include_notes_for_related_works = 'include_related' in request.GET
     
-    # Get the related notes
-    notes = get_related_notes(request.user, work_slug, division_descriptor,  include_notes_for_related_works=include_notes_for_related_works)
+    # Get the matching note references
+    references = get_related_references(request.user, work_slug, division_descriptor, include_notes_for_related_works=include_notes_for_related_works)
     
-    # Aggregate the data down to the verse indicators
-    notes_meta_data = notes.values("notereference__verse_indicator").annotate(Count("notereference__verse_indicator"))
+    # Aggregate the data down to the verse indicators (counting each note once per verse)
+    notes_by_verse = {}
+    
+    for verse_indicator, note_id in references.values_list("verse_indicator", "note_id").distinct():
+        notes_by_verse.setdefault(verse_indicator, set()).add(note_id)
     
     # Create the output
     output_dict = []
     
-    for metadata in notes_meta_data:
+    for verse_indicator, note_ids in notes_by_verse.items():
         output_dict.append({
-            'verse_indicator': metadata['notereference__verse_indicator'],
-            'count': metadata['notereference__verse_indicator__count']
+            'verse_indicator': verse_indicator,
+            'count': len(note_ids),
+            'note_ids': sorted(note_ids)
         })
     
     # Return the content
