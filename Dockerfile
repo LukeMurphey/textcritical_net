@@ -52,15 +52,24 @@ RUN  apt-get update && \
 #    * ebook-convert loads Qt, which needs the EGL/OpenGL/X libraries below even when run headless
 #    * The isolated install avoids the desktop integration (which needs xdg-utils); ebook-convert is linked into /usr/bin
 #      to match EBOOK_CONVERT in docker_image_settings.py
-#    * The build converts a small test file so that a missing library fails the build instead of the first MOBI download
+#    * Parts of Calibre that EPUB to MOBI conversion doesn't use are removed to keep the image small: the installer's
+#      download cache, the LanguageTool grammar checker, Qt translations and the ONNX runtime (used for text-to-speech)
+#    * Only the EGL/OpenGL loaders are installed (not libgl1/libglx0, which pull in ~200 MB of Mesa drivers); the
+#      offscreen Qt platform doesn't need hardware rendering
+#    * The build converts a small test file (after the cleanup) so that a missing file or library fails the build
+#      instead of the first MOBI download
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 ENV QT_QPA_PLATFORM=offscreen
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
         wget ca-certificates xz-utils \
-        libegl1 libopengl0 libglx0 libgl1 libxkbcommon0 libxcb-cursor0 libfontconfig1 libfreetype6 libnss3 && \
+        libegl1 libopengl0 libxkbcommon0 libxcb-cursor0 libfontconfig1 libfreetype6 libnss3 && \
     wget -nv -O- https://download.calibre-ebook.com/linux-installer.sh | sh /dev/stdin install_dir=/opt isolated=y && \
     ln -sf /opt/calibre/ebook-convert /usr/bin/ebook-convert && \
+    rm -rf /tmp/calibre-installer-cache \
+           /opt/calibre/resources/langtool \
+           /opt/calibre/translations \
+           /opt/calibre/lib/libonnxruntime.so* && \
     ebook-convert --version && \
     printf '<html><head><title>Test</title></head><body><p>Test</p></body></html>' > /tmp/calibre-test.html && \
     ebook-convert /tmp/calibre-test.html /tmp/calibre-test.mobi > /dev/null && \
