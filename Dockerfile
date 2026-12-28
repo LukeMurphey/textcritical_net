@@ -63,7 +63,7 @@ ENV QT_QPA_PLATFORM=offscreen
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
         wget ca-certificates xz-utils \
-        libegl1 libopengl0 libxkbcommon0 libxcb-cursor0 libfontconfig1 libfreetype6 libnss3 && \
+        libegl1 libgl1 libglx0 libopengl0 libxkbcommon0 libxcb-cursor0 libfontconfig1 libfreetype6 libnss3 && \
     wget -nv -O- https://download.calibre-ebook.com/linux-installer.sh | sh /dev/stdin install_dir=/opt isolated=y && \
     ln -sf /opt/calibre/ebook-convert /usr/bin/ebook-convert && \
     rm -rf /tmp/calibre-installer-cache \
