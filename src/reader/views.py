@@ -983,12 +983,21 @@ def api_work_info(request, title):
     return render_api_response(request, {'work': title}, status=404)
 
 
+# How long to cache Wikipedia lookups (successful and unsuccessful)
+WIKIPEDIA_CACHE_SECONDS = 7 * 24 * 60 * 60
+WIKIPEDIA_FAILURE_CACHE_SECONDS = 15 * 60
+
+# Identify the site to Wikipedia per https://meta.wikimedia.org/wiki/User-Agent_policy
+WIKIPEDIA_USER_AGENT = 'TextCritical.net (https://textcritical.net/; luke.murphey@gmail.com)'
+
 def get_wikipedia_info(topic):
     import sys
     sys.path.append("lib")
 
     import wikipedia
     from wikipedia import PageError, DisambiguationError
+    from django.core.cache import cache
+    import hashlib
 
     # See if an article is listed for this search term
     topic_override = WikiArticle.get_wiki_article(topic)
@@ -996,23 +1005,36 @@ def get_wikipedia_info(topic):
     if topic_override is not None:
         topic = topic_override
 
+    # Use the cached result if we have one (a cached None means the topic had no article)
+    cache_key = 'wikipedia_info_' + hashlib.sha256(topic.encode('utf-8')).hexdigest()
+    cached = cache.get(cache_key, default=False)
+
+    if cached is not False:
+        return cached
+
     # Get the wiki article
+    # Note: only the summary and URL are used by the UI; the full content and links are not
+    # loaded since they require many paginated API calls and trigger Wikipedia's rate limits.
     try:
+        wikipedia.set_user_agent(WIKIPEDIA_USER_AGENT)
         wiki_page = wikipedia.page(topic)
 
         content = {
             'summary': wiki_page.summary,
             'title': wiki_page.title,
             'url': wiki_page.url,
-            'content': wiki_page.content,
-            'links': wiki_page.links,
             'searched_for': topic
         }
 
+        cache.set(cache_key, content, WIKIPEDIA_CACHE_SECONDS)
         return content
-    except PageError:
+    except (PageError, DisambiguationError):
+        cache.set(cache_key, None, WIKIPEDIA_CACHE_SECONDS)
         return None
-    except DisambiguationError:
+    except Exception:
+        # Wikipedia is unavailable or rate limiting us (e.g. HTTP 429); don't fail the whole request
+        logger.warning("Unable to get Wikipedia information for topic=%r", topic, exc_info=True)
+        cache.set(cache_key, None, WIKIPEDIA_FAILURE_CACHE_SECONDS)
         return None
 
 
