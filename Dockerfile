@@ -45,6 +45,30 @@ RUN  apt-get update && \
              apt-get clean && \
              rm -rf /var/lib/apt/lists/*
 
+# Install Calibre (used to convert EPUB files to MOBI)
+# Notes:
+#    * pipefail makes the build fail if the download fails; otherwise "wget | sh" succeeds even when wget is missing
+#    * python:3.12-slim doesn't include wget or xz-utils, which the installer needs
+#    * ebook-convert loads Qt, which needs the EGL/OpenGL/X libraries below even when run headless
+#    * The isolated install avoids the desktop integration (which needs xdg-utils); ebook-convert is linked into /usr/bin
+#      to match EBOOK_CONVERT in docker_image_settings.py
+#    * The build converts a small test file so that a missing library fails the build instead of the first MOBI download
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+ENV QT_QPA_PLATFORM=offscreen
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+        wget ca-certificates xz-utils \
+        libegl1 libopengl0 libglx0 libgl1 libxkbcommon0 libxcb-cursor0 libfontconfig1 libfreetype6 libnss3 && \
+    wget -nv -O- https://download.calibre-ebook.com/linux-installer.sh | sh /dev/stdin install_dir=/opt isolated=y && \
+    ln -sf /opt/calibre/ebook-convert /usr/bin/ebook-convert && \
+    ebook-convert --version && \
+    printf '<html><head><title>Test</title></head><body><p>Test</p></body></html>' > /tmp/calibre-test.html && \
+    ebook-convert /tmp/calibre-test.html /tmp/calibre-test.mobi > /dev/null && \
+    test -s /tmp/calibre-test.mobi && \
+    rm -rf /tmp/calibre-test.* /root/.config/calibre && \
+    apt-get purge -y wget xz-utils && apt-get autoremove -y && \
+    apt-get clean && rm -rf /var/lib/apt/lists/*
+
 # Now copy in the textcritical files
 RUN mkdir -p /usr/src/app/ && \
     mkdir -p /usr/src/app/var/ && \
@@ -60,11 +84,6 @@ RUN mkdir -p /usr/src/app/var/log/ && \
     mkdir -p /usr/src/app/media/files/ && \
     mkdir -p /usr/src/app/var/cache
 
-# Install Calibre
-RUN wget -nv -O- https://download.calibre-ebook.com/linux-installer.sh | sh /dev/stdin
-#RUN apt-get install -y calibre --no-install-recommends && \
-#    apt-get clean && \
-#    rm -rf /var/lib/apt/lists/*
 
 # Collect the static files
 RUN python /usr/src/app/manage.py collectstatic --noinput
